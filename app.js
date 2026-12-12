@@ -1,0 +1,140 @@
+const USER = 'hellociao1';
+const GH_HOME = 'https://github.com/' + USER;
+const GH_PAGES = 'https://' + USER + '.github.io';
+
+const SNAPSHOT = [
+  {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", live:true, html_url:"https://github.com/hellociao1/ascii-video-converter"},
+  {name:"-videos-play", description:"一个可以将视频转换成 ascll 视频的转换器", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-11-19T04:37:59Z", live:false, html_url:"https://github.com/hellociao1/-videos-play"},
+  {name:"-", description:"我要认真了！，！", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-11-15T15:15:45Z", live:false, html_url:"https://github.com/hellociao1/-"},
+  {name:"sr-rocket-sim", description:"纯前端高仿真多星球火箭模拟器 (SimpleRockets 风格)", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-14T05:48:39Z", live:true, html_url:"https://github.com/hellociao1/sr-rocket-sim"},
+  {name:"----aeyp", description:"Deployed via GitHub Pages tool", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-05T12:12:57Z", live:true, html_url:"https://github.com/hellociao1/----aeyp"},
+  {name:"ascll-video", description:"Static site deployed with GitHub Pages Super Deploy", language:null, stargazers_count:0, forks_count:0, pushed_at:"2026-11-19T05:16:11Z", live:false, html_url:"https://github.com/hellociao1/ascll-video"},
+  {name:"mini-browser-ai", description:"纯手写单文件浏览器AI，支持编程、网页学习、语音对话、自动总结", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-10-04T11:52:34Z", live:false, html_url:"https://github.com/hellociao1/mini-browser-ai"}
+];
+
+const grid = document.getElementById('works-grid');
+const state = document.getElementById('works-state');
+const modal = document.getElementById('preview-modal');
+const iframe = document.getElementById('preview-iframe');
+const urlEl = document.getElementById('preview-url');
+
+function setLoading(){
+  grid.innerHTML = '';
+  state.innerHTML = '<div class="spin"></div>正在从 GitHub 拉取作品…';
+}
+function setError(msg){
+  state.innerHTML = '<div>⚠️ ' + msg + '</div>';
+}
+function clearState(){ state.innerHTML = ''; }
+
+async function api(path){
+  const res = await fetch('https://api.github.com' + path, {headers:{'Accept':'application/vnd.github+json'}});
+  if(res.status === 403 || res.status === 429){ throw new Error('GitHub API 访问限额已用完，请稍后再刷新。'); }
+  if(!res.ok){ throw new Error('加载失败（HTTP ' + res.status + '）。'); }
+  return res.json();
+}
+
+async function hasIndexHtml(repo){
+  try{
+    const r = await fetch(
+      'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents/index.html?ref=' + encodeURIComponent(repo.default_branch),
+      {headers:{'Accept':'application/vnd.github+json'}}
+    );
+    return r.ok;
+  }catch(e){ return false; }
+}
+
+function relTime(iso){
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if(s < 60) return '刚刚';
+  const m = Math.floor(s/60); if(m < 60) return m + ' 分钟前';
+  const h = Math.floor(m/60); if(h < 24) return h + ' 小时前';
+  const d = Math.floor(h/24); if(d < 30) return d + ' 天前';
+  const mo = Math.floor(d/30); if(mo < 12) return mo + ' 个月前';
+  return Math.floor(mo/12) + ' 年前';
+}
+
+function escapeHtml(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function pageUrl(repo){ return GH_PAGES + '/' + encodeURIComponent(repo.name) + '/'; }
+
+function cardHtml(repo){
+  const live = repo.live;
+  const desc = escapeHtml(repo.description || '这个仓库还没有填写简介。');
+  const lang = escapeHtml(repo.language || '—');
+  const page = pageUrl(repo);
+  const btnLive = live
+    ? '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>'
+    : '<span class="btn-sm btn-src" style="cursor:default;color:#6b7a8f">待部署 Pages</span>';
+  return '<article class="card">'
+    + '<div class="thumb"><span class="mono">' + escapeHtml(repo.name.charAt(0).toUpperCase()) + '</span></div>'
+    + '<div><h3>' + escapeHtml(repo.name) + (live ? ' <span class="tag-live">已上线</span>' : '') + '</h3>'
+    + '<p class="desc">' + desc + '</p></div>'
+    + '<div class="meta">'
+    + '<span>语言 <b>' + lang + '</b></span>'
+    + '<span>★ <b>' + repo.stargazers_count + '</b></span>'
+    + '<span>⑂ <b>' + repo.forks_count + '</b></span>'
+    + '<span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span>'
+    + '</div>'
+    + '<div class="card-actions">' + btnLive
+    + '<a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a>'
+    + '</div></article>';
+}
+
+function render(list){
+  clearState();
+  if(!list.length){
+    state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个带 index.html 的公开仓库后，这里会自动出现。</div>';
+    return;
+  }
+  grid.innerHTML = list.map(cardHtml).join('');
+}
+
+async function loadWorks(){
+  setLoading();
+  try{
+    const repos = await api('/users/' + USER + '/repos?per_page=100&sort=updated');
+    const candidates = repos.filter(r => !r.fork && !r.archived && r.private !== true);
+    const works = [];
+    for(const repo of candidates){
+      const live = await hasIndexHtml(repo);
+      if(live || repo.language === 'HTML'){
+        works.push(Object.assign({}, repo, {live}));
+      }
+    }
+    works.sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+    render(works);
+  }catch(e){
+    if(SNAPSHOT.length){
+      render(SNAPSHOT);
+      state.innerHTML = '<div>⚠️ ' + (e.message || '网络异常') + '，当前展示最近一次快照。</div>';
+    }else{
+      setError(e.message || '网络异常，请稍后重试。');
+    }
+  }
+}
+
+grid.addEventListener('click', function(ev){
+  const a = ev.target.closest('[data-preview]');
+  if(!a) return;
+  ev.preventDefault();
+  const url = a.getAttribute('data-preview');
+  urlEl.textContent = url;
+  iframe.src = url;
+  modal.classList.add('open');
+});
+
+function closeModal(){
+  modal.classList.remove('open');
+  iframe.src = 'about:blank';
+}
+document.getElementById('preview-close').addEventListener('click', closeModal);
+modal.addEventListener('click', function(ev){ if(ev.target === modal) closeModal(); });
+document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
+document.getElementById('refresh-btn').addEventListener('click', loadWorks);
+
+loadWorks();
