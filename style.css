@@ -76,6 +76,7 @@ h1{font-size:clamp(34px,5vw,54px);font-weight:900;line-height:1.15;margin-bottom
 .card-actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
 .btn-sm{padding:8px 14px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .btn-live{background:linear-gradient(135deg,var(--accent),var(--accent2));border:1px solid transparent;color:#ffffff}
+.btn-run{background:linear-gradient(135deg,var(--violet),var(--accent2));border:1px solid transparent;color:#ffffff}
 .btn-src{border:1px solid var(--line);color:var(--sub)}
 .btn-src:hover{color:var(--ink)}
 .tag-live{font-size:11px;padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#ffffff;border:1px solid transparent}
