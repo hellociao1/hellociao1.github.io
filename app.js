@@ -1,6 +1,7 @@
 const USER = 'hellociao1';
 const GH_HOME = 'https://github.com/' + USER;
 const GH_PAGES = 'https://' + USER + '.github.io';
+const CONTACT_EMAIL = 'cute_snake@outlook.com';
 
 const SNAPSHOT = [
   {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", live:true, html_url:"https://github.com/hellociao1/ascii-video-converter"},
@@ -69,7 +70,7 @@ function cardHtml(repo){
   const page = pageUrl(repo);
   const btnLive = live
     ? '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>'
-    : '<span class="btn-sm btn-src" style="cursor:default;color:#6b7a8f">待部署 Pages</span>';
+    : '<span class="btn-sm btn-src" style="cursor:default;color:#6b7280">待部署 Pages</span>';
   return '<article class="card">'
     + '<div class="thumb"><span class="mono">' + escapeHtml(repo.name.charAt(0).toUpperCase()) + '</span></div>'
     + '<div><h3>' + escapeHtml(repo.name) + (live ? ' <span class="tag-live">已上线</span>' : '') + '</h3>'
@@ -136,5 +137,19 @@ document.getElementById('preview-close').addEventListener('click', closeModal);
 modal.addEventListener('click', function(ev){ if(ev.target === modal) closeModal(); });
 document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
 document.getElementById('refresh-btn').addEventListener('click', loadWorks);
+
+const feedbackForm = document.getElementById('feedback-form');
+feedbackForm.addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const email = document.getElementById('fb-email').value.trim();
+  const message = document.getElementById('fb-message').value.trim();
+  if(!message){
+    alert('请先写下想说的意见。');
+    return;
+  }
+  const subject = encodeURIComponent('来自更吹落主页的意见反馈');
+  const body = encodeURIComponent('联系邮箱：' + (email || '未填写') + '\n\n' + message);
+  window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
+});
 
 loadWorks();
