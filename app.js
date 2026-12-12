@@ -3,7 +3,6 @@ const GH_PAGES = 'https://' + USER + '.github.io';
 const CONTACT_EMAIL = 'cute_snake@outlook.com';
 
 const SNAPSHOT = [
-  {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", html_url:"https://github.com/hellociao1/ascii-video-converter"},
   {name:"sr-rocket-sim", description:"纯前端高仿真多星球火箭模拟器 (SimpleRockets 风格)。", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-14T05:48:39Z", html_url:"https://github.com/hellociao1/sr-rocket-sim"},
   {name:"----aeyp", description:"Deployed via GitHub Pages tool。", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-05T12:12:57Z", html_url:"https://github.com/hellociao1/----aeyp"}
 ];
