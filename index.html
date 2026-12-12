@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>更吹落 · 个人主页</title>
-<meta name="description" content="更吹落的个人主页与 GitHub 网页作品集，实时同步公开仓库。">
+<meta name="description" content="更吹落的个人主页与 GitHub 网页作品集。">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +12,7 @@
 
 <nav>
   <div class="wrap nav-inner">
-    <a class="logo" href="#home">更吹落<span>·</span>DEV</a>
+    <a class="logo" href="#home">更吹落</a>
     <div class="nav-links">
       <a href="#home">首页</a>
       <a href="#research">最近研究</a>
@@ -25,9 +25,8 @@
 
 <header class="hero wrap" id="home">
   <div>
-    <div class="eyebrow">Portfolio · 个人主页</div>
     <h1>你好，我是<br><span class="grad">更吹落</span></h1>
-    <p class="lead">热爱编程与动手创作，专注纯前端网页游戏、模拟器与实用工具，也玩美术与物理模拟。这个站点收录我在 GitHub 上发布的网页作品，并随仓库实时更新。</p>
+    <p class="lead">写网页小游戏、模拟器和一些小工具，也做美术和物理模拟。这里收录我在 GitHub 上发布的页面。</p>
     <div class="chips">
       <span class="chip">前端 / HTML</span>
       <span class="chip">Python</span>
@@ -48,7 +47,7 @@
   <div class="section-head">
     <div>
       <h2>最近研究</h2>
-      <p>近期在琢磨的方向与笔记。</p>
+      <p>近期在琢磨的方向。</p>
     </div>
   </div>
   <div class="research-card">
@@ -56,7 +55,7 @@
       <span class="research-tag">研究中</span>
       <h3>如何把 GitHub 变成类服务器</h3>
     </div>
-    <p class="research-desc">不依赖自有服务器，借助 GitHub 把仓库当作轻量后端：用 GitHub Pages 托管静态页面，用 Issues 作为留言与反馈面板，用 Actions 跑定时任务，再通过 REST API 直接读写仓库里的数据。研究静态站点如何对接仓库存储、评论反馈与自动化流程，让一个公开仓库承担起服务端的角色。</p>
+    <p class="research-desc">不另租服务器，试试把仓库当成轻量后端：Pages 托管页面，Issues 收留言，Actions 跑定时任务，再用 REST API 读写仓库里的数据。主要在看静态站点怎么对接存储、反馈和自动化。</p>
     <div class="chips">
       <span class="chip">GitHub Pages</span>
       <span class="chip">Issues</span>
@@ -70,7 +69,7 @@
   <div class="section-head">
     <div>
       <h2>作品集</h2>
-      <p>页面加载时自动拉取，新发布的 HTML 仓库会自动出现，并生成对应的 Pages 访问地址；未部署的作品也可直接在线运行。</p>
+      <p>加载时自动拉取已部署的页面；新仓库开启 Pages 后会出现在这里。</p>
     </div>
     <button class="refresh" id="refresh-btn" type="button">刷新列表</button>
   </div>
@@ -82,7 +81,7 @@
   <div class="section-head">
     <div>
       <h2>意见反馈</h2>
-      <p>写下想法，提交后会自动唤起邮箱并填好收件人与内容。</p>
+      <p>写下想法，提交后唤起邮箱并填好收件人与内容。</p>
     </div>
   </div>
   <form class="feedback-card" id="feedback-form" novalidate>
@@ -104,7 +103,7 @@
 <section class="wrap" id="contact" style="padding:72px 24px 80px">
   <div class="contact-card">
     <h2>保持联系</h2>
-    <p>所有源码与作品都在 GitHub 上，欢迎 Star、Fork 或交流想法。</p>
+    <p>源码和作品都在 GitHub 上。</p>
     <div class="contact-actions">
       <a class="btn btn-primary" href="mailto:cute_snake@outlook.com">cute_snake@outlook.com</a>
       <a class="btn btn-ghost" href="https://github.com/hellociao1" target="_blank" rel="noopener">GitHub · hellociao1</a>
@@ -112,7 +111,7 @@
   </div>
 </section>
 
-<footer>© 2026 更吹落 · 由 GitHub Pages 托管 · 作品集实时同步自公开仓库</footer>
+<footer>© 2026 更吹落 · 由 GitHub Pages 托管</footer>
 
 <div class="modal" id="preview-modal" role="dialog" aria-modal="true">
   <div class="modal-frame">
