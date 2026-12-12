@@ -155,7 +155,7 @@ async function openRun(name){
     iframe.srcdoc = html;
   }catch(e){
     urlEl.textContent = '运行失败：' + e.message;
-    iframe.srcdoc = '<body style="font-family:sans-serif;padding:24px;color:#221a2b">' + escapeHtml(e.message) + '</body>';
+    iframe.srcdoc = '<body style="font-family:sans-serif;padding:24px;color:#17343f">' + escapeHtml(e.message) + '</body>';
   }
 }
 
