@@ -2,10 +2,6 @@ const USER = 'hellociao1';
 const GH_PAGES = 'https://' + USER + '.github.io';
 const CONTACT_EMAIL = 'cute_snake@outlook.com';
 
-const CUSTOM_URL = {
-  "ascii-video-converter": "https://scn68s6qt2b0.doubao.link/app/app_17j9xhg8z5c"
-};
-
 const SNAPSHOT = [
   {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", html_url:"https://github.com/hellociao1/ascii-video-converter"},
   {name:"sr-rocket-sim", description:"纯前端高仿真多星球火箭模拟器 (SimpleRockets 风格)。", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-14T05:48:39Z", html_url:"https://github.com/hellociao1/sr-rocket-sim"},
@@ -31,13 +27,13 @@ async function api(path){
   return res.json();
 }
 
+function pageUrl(repo){
+  return GH_PAGES + '/' + encodeURIComponent(repo.name) + '/';
+}
+
 async function isDeployed(repo){
-  if(CUSTOM_URL[repo.name]) return true;
   try{
-    const r = await fetch(
-      'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages',
-      {headers:{'Accept':'application/vnd.github+json'}}
-    );
+    const r = await fetch(pageUrl(repo), {method:'GET', cache:'no-store'});
     return r.status === 200;
   }catch(e){ return false; }
 }
@@ -56,10 +52,6 @@ function escapeHtml(str){
   return String(str == null ? '' : str)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
-
-function pageUrl(repo){
-  return CUSTOM_URL[repo.name] || (GH_PAGES + '/' + encodeURIComponent(repo.name) + '/');
 }
 
 function cardHtml(repo){
