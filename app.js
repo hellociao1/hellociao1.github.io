@@ -25,17 +25,13 @@ const urlEl = document.getElementById('preview-url');
 
 function setLoading(){
   grid.innerHTML = '';
-  state.innerHTML = '<div class="spin"></div>正在从 GitHub 拉取作品…';
-}
-function setError(msg){
-  state.innerHTML = '<div>⚠️ ' + msg + '</div>';
+  state.innerHTML = '<div class="spin"></div>正在拉取作品…';
 }
 function clearState(){ state.innerHTML = ''; }
 
 async function api(path){
   const res = await fetch('https://api.github.com' + path, {headers:{'Accept':'application/vnd.github+json'}});
-  if(res.status === 403 || res.status === 429){ throw new Error('GitHub API 访问限额已用完，请稍后再刷新。'); }
-  if(!res.ok){ throw new Error('加载失败（HTTP ' + res.status + '）。'); }
+  if(!res.ok){ throw new Error('加载失败（HTTP ' + res.status + '）'); }
   return res.json();
 }
 
@@ -64,10 +60,7 @@ function pickEntry(htmlFiles, repo){
 async function probeDeployed(repo){
   if(CUSTOM_URL[repo.name]) return true;
   try{
-    const r = await fetch(
-      'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages',
-      {headers:{'Accept':'application/vnd.github+json'}}
-    );
+    const r = await fetch('https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages', {headers:{'Accept':'application/vnd.github+json'}});
     if(r.status === 200) return true;
     if(r.status === 404) return false;
   }catch(e){}
@@ -86,9 +79,7 @@ function relTime(iso){
 }
 
 function escapeHtml(str){
-  return String(str == null ? '' : str)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(str == null ? '' : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function pageUrl(repo){
@@ -100,12 +91,8 @@ function cardHtml(repo){
   const desc = escapeHtml(repo.description || '这个仓库还没有填写简介。');
   const lang = escapeHtml(repo.language || '—');
   const page = pageUrl(repo);
-  const badge = deployed
-    ? '<span class="tag-live">已部署</span>'
-    : '<span class="tag-off">未部署</span>';
-  const addr = deployed
-    ? '<a class="addr-url" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">' + escapeHtml(page) + '</a>'
-    : '<span class="addr-url addr-off">' + escapeHtml(page) + '</span>';
+  const badge = deployed ? '<span class="tag-live">已部署</span>' : '<span class="tag-off">未部署</span>';
+  const addr = deployed ? '<a class="addr-url" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">' + escapeHtml(page) + '</a>' : '<span class="addr-url addr-off">' + escapeHtml(page) + '</span>';
   let primary;
   if(deployed){
     primary = '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>';
@@ -116,28 +103,16 @@ function cardHtml(repo){
   }
   return '<article class="card">'
     + '<div class="thumb"><span class="mono">' + escapeHtml(repo.name.charAt(0).toUpperCase()) + '</span></div>'
-    + '<div><h3>' + escapeHtml(repo.name) + ' ' + badge + '</h3>'
-    + '<p class="desc">' + desc + '</p></div>'
+    + '<div><h3>' + escapeHtml(repo.name) + ' ' + badge + '</h3><p class="desc">' + desc + '</p></div>'
     + '<div class="address-row"><span class="addr-label">访问地址</span>' + addr + '</div>'
-    + '<div class="meta">'
-    + '<span>语言 <b>' + lang + '</b></span>'
-    + '<span>★ <b>' + repo.stargazers_count + '</b></span>'
-    + '<span>⑂ <b>' + repo.forks_count + '</b></span>'
-    + '<span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span>'
-    + '</div>'
-    + '<div class="card-actions">' + primary
-    + '<button class="btn-sm btn-copy" type="button" data-copy="' + page + '">复制地址</button>'
-    + '<a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a>'
-    + '</div></article>';
+    + '<div class="meta"><span>语言 <b>' + lang + '</b></span><span>★ <b>' + repo.stargazers_count + '</b></span><span>⑂ <b>' + repo.forks_count + '</b></span><span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span></div>'
+    + '<div class="card-actions">' + primary + '<button class="btn-sm btn-copy" type="button" data-copy="' + page + '">复制地址</button><a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a></div></article>';
 }
 
 function render(list){
   clearState();
   worksCache = list;
-  if(!list.length){
-    state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个公开仓库并放入 .html 文件后，这里会自动出现。</div>';
-    return;
-  }
+  if(!list.length){ state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个公开仓库并放入 .html 文件后，这里会自动出现。</div>'; return; }
   grid.innerHTML = list.map(cardHtml).join('');
 }
 
@@ -148,23 +123,18 @@ async function loadWorks(){
     const candidates = repos.filter(r => !r.fork && !r.archived && r.private !== true);
     const works = [];
     for(const repo of candidates){
-      const htmlFiles = await listHtmlFiles(repo);
-      if(htmlFiles.length || repo.language === 'HTML'){
-        const deployed = await probeDeployed(repo);
-        const entry = deployed ? null : pickEntry(htmlFiles, repo);
-        works.push(Object.assign({}, repo, {deployed, entry}));
+      const deployed = await probeDeployed(repo);
+      let entry = null;
+      if(!deployed){
+        const htmlFiles = await listHtmlFiles(repo);
+        entry = pickEntry(htmlFiles, repo);
+        if(!htmlFiles.length && repo.language !== 'HTML') continue;
       }
+      works.push(Object.assign({}, repo, {deployed, entry}));
     }
     works.sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
     render(works);
-  }catch(e){
-    if(SNAPSHOT.length){
-      render(SNAPSHOT);
-      state.innerHTML = '<div>⚠️ ' + (e.message || '网络异常') + '，当前展示最近一次快照。</div>';
-    }else{
-      setError(e.message || '网络异常，请稍后重试。');
-    }
-  }
+  }catch(e){ render(SNAPSHOT); }
 }
 
 async function openRun(name){
@@ -175,17 +145,12 @@ async function openRun(name){
   iframe.srcdoc = '';
   try{
     let entry = repo.entry;
-    if(!entry){
-      const files = await listHtmlFiles(repo);
-      entry = pickEntry(files, repo);
-    }
+    if(!entry){ const files = await listHtmlFiles(repo); entry = pickEntry(files, repo); }
     if(!entry) throw new Error('未找到可运行的 HTML 文件');
     const res = await fetch(entry.download_url);
     if(!res.ok) throw new Error('源码加载失败（HTTP ' + res.status + '）');
     let html = await res.text();
-    if(entry.baseUrl && !/<base\s/i.test(html)){
-      html = '<base href="' + entry.baseUrl + '">' + html;
-    }
+    if(entry.baseUrl && !/<base\s/i.test(html)){ html = '<base href="' + entry.baseUrl + '">' + html; }
     urlEl.textContent = entry.download_url;
     iframe.srcdoc = html;
   }catch(e){
@@ -200,19 +165,11 @@ grid.addEventListener('click', function(ev){
     ev.preventDefault();
     const url = cp.getAttribute('data-copy');
     const done = function(){ cp.textContent = '已复制'; setTimeout(function(){ cp.textContent = '复制地址'; }, 1500); };
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(url).then(done).catch(done);
-    }else{
-      done();
-    }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done).catch(done); }else{ done(); }
     return;
   }
   const run = ev.target.closest('[data-run]');
-  if(run){
-    ev.preventDefault();
-    openRun(run.getAttribute('data-run'));
-    return;
-  }
+  if(run){ ev.preventDefault(); openRun(run.getAttribute('data-run')); return; }
   const a = ev.target.closest('[data-preview]');
   if(!a) return;
   ev.preventDefault();
@@ -222,11 +179,7 @@ grid.addEventListener('click', function(ev){
   modal.classList.add('open');
 });
 
-function closeModal(){
-  modal.classList.remove('open');
-  iframe.src = 'about:blank';
-  iframe.srcdoc = '';
-}
+function closeModal(){ modal.classList.remove('open'); iframe.src = 'about:blank'; iframe.srcdoc = ''; }
 document.getElementById('preview-close').addEventListener('click', closeModal);
 modal.addEventListener('click', function(ev){ if(ev.target === modal) closeModal(); });
 document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
@@ -237,10 +190,7 @@ feedbackForm.addEventListener('submit', function(ev){
   ev.preventDefault();
   const email = document.getElementById('fb-email').value.trim();
   const message = document.getElementById('fb-message').value.trim();
-  if(!message){
-    alert('请先写下想说的意见。');
-    return;
-  }
+  if(!message){ alert('请先写下想说的意见。'); return; }
   const subject = encodeURIComponent('来自更吹落主页的意见反馈');
   const body = encodeURIComponent('联系邮箱：' + (email || '未填写') + '\n\n' + message);
   window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
