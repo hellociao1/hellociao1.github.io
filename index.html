@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黄启佑 · 个人作品集</title>
+<meta name="description" content="黄启佑的个人主页与 GitHub 网页作品集，实时同步公开仓库。">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a class="logo" href="#home">QY<span>·</span>DEV</a>
+    <div class="nav-links">
+      <a href="#home">首页</a>
+      <a href="#works">作品集</a>
+      <a href="#about">关于</a>
+      <a href="#contact">联系</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="home">
+  <div>
+    <div class="eyebrow">Portfolio · 个人主页</div>
+    <h1>你好，我是<br><span class="grad">黄启佑</span></h1>
+    <p class="lead">热爱编程与动手创作，专注纯前端网页游戏、模拟器与实用工具，也玩单片机、美术与物理模拟。这个站点收录我在 GitHub 上发布的网页作品，并随仓库实时更新。</p>
+    <div class="chips">
+      <span class="chip">前端 / HTML</span>
+      <span class="chip">Python</span>
+      <span class="chip">单片机 ESP32</span>
+      <span class="chip">美术</span>
+      <span class="chip">物理模拟</span>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="#works">查看作品集</a>
+      <a class="btn btn-ghost" id="gh-link" href="https://github.com/hellociao1" target="_blank" rel="noopener">GitHub 主页</a>
+    </div>
+  </div>
+  <div class="photo-frame">
+    <img id="profile-photo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HkP4b8Fbzo4e0xxq2CGcqIpZnh2" alt="个人照片">
+  </div>
+</header>
+
+<section class="wrap" id="works" style="padding:72px 24px">
+  <div class="section-head">
+    <div>
+      <h2>作品集</h2>
+      <p>页面加载时通过 GitHub API 实时拉取，新发布的 HTML 仓库会自动出现在这里。</p>
+    </div>
+    <button class="refresh" id="refresh-btn" type="button">刷新列表</button>
+  </div>
+  <div id="works-grid" class="grid"></div>
+  <div id="works-state" class="state"></div>
+</section>
+
+<section class="wrap" id="about" style="padding:40px 24px 72px">
+  <div class="about-grid">
+    <div class="about-text">
+      <h2 style="font-size:28px;font-weight:900;margin-bottom:18px">关于我</h2>
+      <p><strong>喜欢把想法变成能跑起来的东西。</strong>从单文件 HTML 小游戏、火箭模拟器、ASCII 视频转换器，到浏览器端的 AI 工具，大多是纯前端、本机运行、不依赖后端。</p>
+      <p>课余时间也折腾单片机与电子制作，喜欢数理化生与美术，习惯用代码和实验把模糊的兴趣变成具体的作品。仓库保持公开，欢迎来看源码、提建议。</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="k">GitHub 账号</div><div class="v">hellociao1</div></div>
+      <div class="fact"><div class="k">作品类型</div><div class="v">网页游戏 · 模拟器 · 前端工具 · 转换器</div></div>
+      <div class="fact"><div class="k">技术方向</div><div class="v">原生 HTML / CSS / JavaScript，Python，嵌入式</div></div>
+      <div class="fact"><div class="k">更新方式</div><div class="v">发布仓库即自动同步到本页作品集</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="contact" style="padding:0 24px 80px">
+  <div class="contact-card">
+    <h2>保持联系</h2>
+    <p>所有源码与作品都在 GitHub 上，欢迎 Star、Fork 或交流想法。</p>
+    <a class="btn btn-primary" href="https://github.com/hellociao1" target="_blank" rel="noopener">前往 GitHub · hellociao1</a>
+  </div>
+</section>
+
+<footer>© 2026 黄启佑 · 由 GitHub Pages 托管 · 作品集实时同步自公开仓库</footer>
+
+<div class="modal" id="preview-modal" role="dialog" aria-modal="true">
+  <div class="modal-frame">
+    <div class="modal-bar">
+      <span class="url" id="preview-url"></span>
+      <button class="modal-close" id="preview-close" type="button" aria-label="关闭预览">×</button>
+    </div>
+    <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="作品预览"></iframe>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
