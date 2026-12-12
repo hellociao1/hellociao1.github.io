@@ -7,13 +7,9 @@ const CUSTOM_URL = {
 };
 
 const SNAPSHOT = [
-  {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", deployed:true, html_url:"https://github.com/hellociao1/ascii-video-converter"},
-  {name:"-videos-play", description:"一个可以将视频转换成 ascll 视频的转换器", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-11-19T04:37:59Z", deployed:false, html_url:"https://github.com/hellociao1/-videos-play"},
-  {name:"-", description:"我要认真了！，！", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-11-15T15:15:45Z", deployed:false, html_url:"https://github.com/hellociao1/-"},
-  {name:"sr-rocket-sim", description:"纯前端高仿真多星球火箭模拟器 (SimpleRockets 风格)", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-14T05:48:39Z", deployed:true, html_url:"https://github.com/hellociao1/sr-rocket-sim"},
-  {name:"----aeyp", description:"Deployed via GitHub Pages tool", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-05T12:12:57Z", deployed:true, html_url:"https://github.com/hellociao1/----aeyp"},
-  {name:"ascll-video", description:"Static site deployed with GitHub Pages Super Deploy", language:null, stargazers_count:0, forks_count:0, pushed_at:"2026-11-19T05:16:11Z", deployed:false, html_url:"https://github.com/hellociao1/ascll-video"},
-  {name:"mini-browser-ai", description:"纯手写单文件浏览器AI，支持编程、网页学习、语音对话、自动总结", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-10-04T11:52:34Z", deployed:false, html_url:"https://github.com/hellociao1/mini-browser-ai"}
+  {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", html_url:"https://github.com/hellociao1/ascii-video-converter"},
+  {name:"sr-rocket-sim", description:"纯前端高仿真多星球火箭模拟器 (SimpleRockets 风格)。", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-14T05:48:39Z", html_url:"https://github.com/hellociao1/sr-rocket-sim"},
+  {name:"----aeyp", description:"Deployed via GitHub Pages tool。", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-10-05T12:12:57Z", html_url:"https://github.com/hellociao1/----aeyp"}
 ];
 
 let worksCache = [];
@@ -35,37 +31,15 @@ async function api(path){
   return res.json();
 }
 
-async function listHtmlFiles(repo){
-  try{
-    const branch = repo.default_branch || 'main';
-    const r = await api('/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents?ref=' + encodeURIComponent(branch));
-    if(!Array.isArray(r)) return [];
-    return r.filter(f => f.type === 'file' && /\.html?$/i.test(f.name));
-  }catch(e){ return []; }
-}
-
-function pickEntry(htmlFiles, repo){
-  if(!htmlFiles || !htmlFiles.length) return null;
-  const branch = repo.default_branch || 'main';
-  const idx = htmlFiles.find(f => f.name.toLowerCase() === 'index.html');
-  const f = idx || htmlFiles[0];
-  const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
-  return {
-    path: f.path,
-    download_url: f.download_url,
-    baseUrl: 'https://raw.githubusercontent.com/' + USER + '/' + encodeURIComponent(repo.name) + '/' + encodeURIComponent(branch) + '/' + dir
-  };
-}
-
-async function probeDeployed(repo){
+async function isDeployed(repo){
   if(CUSTOM_URL[repo.name]) return true;
   try{
-    const r = await fetch('https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages', {headers:{'Accept':'application/vnd.github+json'}});
-    if(r.status === 200) return true;
-    if(r.status === 404) return false;
-  }catch(e){}
-  const files = await listHtmlFiles(repo);
-  return files.some(f => f.name.toLowerCase() === 'index.html');
+    const r = await fetch(
+      'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages',
+      {headers:{'Accept':'application/vnd.github+json'}}
+    );
+    return r.status === 200;
+  }catch(e){ return false; }
 }
 
 function relTime(iso){
@@ -79,7 +53,9 @@ function relTime(iso){
 }
 
 function escapeHtml(str){
-  return String(str == null ? '' : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 function pageUrl(repo){
@@ -87,32 +63,35 @@ function pageUrl(repo){
 }
 
 function cardHtml(repo){
-  const deployed = repo.deployed;
   const desc = escapeHtml(repo.description || '这个仓库还没有填写简介。');
   const lang = escapeHtml(repo.language || '—');
   const page = pageUrl(repo);
-  const badge = deployed ? '<span class="tag-live">已部署</span>' : '<span class="tag-off">未部署</span>';
-  const addr = deployed ? '<a class="addr-url" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">' + escapeHtml(page) + '</a>' : '<span class="addr-url addr-off">' + escapeHtml(page) + '</span>';
-  let primary;
-  if(deployed){
-    primary = '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>';
-  }else if(repo.entry){
-    primary = '<button class="btn-sm btn-run" type="button" data-run="' + escapeHtml(repo.name) + '">在线运行</button>';
-  }else{
-    primary = '<span class="btn-sm btn-src" style="cursor:default;color:#6b7280">无 HTML 文件</span>';
-  }
   return '<article class="card">'
     + '<div class="thumb"><span class="mono">' + escapeHtml(repo.name.charAt(0).toUpperCase()) + '</span></div>'
-    + '<div><h3>' + escapeHtml(repo.name) + ' ' + badge + '</h3><p class="desc">' + desc + '</p></div>'
-    + '<div class="address-row"><span class="addr-label">访问地址</span>' + addr + '</div>'
-    + '<div class="meta"><span>语言 <b>' + lang + '</b></span><span>★ <b>' + repo.stargazers_count + '</b></span><span>⑂ <b>' + repo.forks_count + '</b></span><span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span></div>'
-    + '<div class="card-actions">' + primary + '<button class="btn-sm btn-copy" type="button" data-copy="' + page + '">复制地址</button><a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a></div></article>';
+    + '<div><h3>' + escapeHtml(repo.name) + '</h3>'
+    + '<p class="desc">' + desc + '</p></div>'
+    + '<div class="address-row"><span class="addr-label">访问地址</span>'
+    + '<a class="addr-url" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">' + escapeHtml(page) + '</a></div>'
+    + '<div class="meta">'
+    + '<span>语言 <b>' + lang + '</b></span>'
+    + '<span>★ <b>' + repo.stargazers_count + '</b></span>'
+    + '<span>⑂ <b>' + repo.forks_count + '</b></span>'
+    + '<span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span>'
+    + '</div>'
+    + '<div class="card-actions">'
+    + '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>'
+    + '<button class="btn-sm btn-copy" type="button" data-copy="' + page + '">复制地址</button>'
+    + '<a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a>'
+    + '</div></article>';
 }
 
 function render(list){
   clearState();
   worksCache = list;
-  if(!list.length){ state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个公开仓库并放入 .html 文件后，这里会自动出现。</div>'; return; }
+  if(!list.length){
+    state.innerHTML = '<div>还没有已部署的作品。</div>';
+    return;
+  }
   grid.innerHTML = list.map(cardHtml).join('');
 }
 
@@ -123,39 +102,14 @@ async function loadWorks(){
     const candidates = repos.filter(r => !r.fork && !r.archived && r.private !== true);
     const works = [];
     for(const repo of candidates){
-      const deployed = await probeDeployed(repo);
-      let entry = null;
-      if(!deployed){
-        const htmlFiles = await listHtmlFiles(repo);
-        entry = pickEntry(htmlFiles, repo);
-        if(!htmlFiles.length && repo.language !== 'HTML') continue;
+      if(await isDeployed(repo)){
+        works.push(Object.assign({}, repo));
       }
-      works.push(Object.assign({}, repo, {deployed, entry}));
     }
     works.sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
     render(works);
-  }catch(e){ render(SNAPSHOT); }
-}
-
-async function openRun(name){
-  const repo = worksCache.find(r => r.name === name);
-  if(!repo) return;
-  urlEl.textContent = '正在加载源码…';
-  modal.classList.add('open');
-  iframe.srcdoc = '';
-  try{
-    let entry = repo.entry;
-    if(!entry){ const files = await listHtmlFiles(repo); entry = pickEntry(files, repo); }
-    if(!entry) throw new Error('未找到可运行的 HTML 文件');
-    const res = await fetch(entry.download_url);
-    if(!res.ok) throw new Error('源码加载失败（HTTP ' + res.status + '）');
-    let html = await res.text();
-    if(entry.baseUrl && !/<base\s/i.test(html)){ html = '<base href="' + entry.baseUrl + '">' + html; }
-    urlEl.textContent = entry.download_url;
-    iframe.srcdoc = html;
   }catch(e){
-    urlEl.textContent = '运行失败：' + e.message;
-    iframe.srcdoc = '<body style="font-family:sans-serif;padding:24px;color:#17343f">' + escapeHtml(e.message) + '</body>';
+    render(SNAPSHOT);
   }
 }
 
@@ -165,11 +119,13 @@ grid.addEventListener('click', function(ev){
     ev.preventDefault();
     const url = cp.getAttribute('data-copy');
     const done = function(){ cp.textContent = '已复制'; setTimeout(function(){ cp.textContent = '复制地址'; }, 1500); };
-    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done).catch(done); }else{ done(); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done).catch(done);
+    }else{
+      done();
+    }
     return;
   }
-  const run = ev.target.closest('[data-run]');
-  if(run){ ev.preventDefault(); openRun(run.getAttribute('data-run')); return; }
   const a = ev.target.closest('[data-preview]');
   if(!a) return;
   ev.preventDefault();
@@ -179,7 +135,10 @@ grid.addEventListener('click', function(ev){
   modal.classList.add('open');
 });
 
-function closeModal(){ modal.classList.remove('open'); iframe.src = 'about:blank'; iframe.srcdoc = ''; }
+function closeModal(){
+  modal.classList.remove('open');
+  iframe.src = 'about:blank';
+}
 document.getElementById('preview-close').addEventListener('click', closeModal);
 modal.addEventListener('click', function(ev){ if(ev.target === modal) closeModal(); });
 document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
@@ -190,7 +149,10 @@ feedbackForm.addEventListener('submit', function(ev){
   ev.preventDefault();
   const email = document.getElementById('fb-email').value.trim();
   const message = document.getElementById('fb-message').value.trim();
-  if(!message){ alert('请先写下想说的意见。'); return; }
+  if(!message){
+    alert('请先写下想说的意见。');
+    return;
+  }
   const subject = encodeURIComponent('来自更吹落主页的意见反馈');
   const body = encodeURIComponent('联系邮箱：' + (email || '未填写') + '\n\n' + message);
   window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
