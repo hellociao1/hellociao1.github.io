@@ -2,6 +2,10 @@ const USER = 'hellociao1';
 const GH_PAGES = 'https://' + USER + '.github.io';
 const CONTACT_EMAIL = 'cute_snake@outlook.com';
 
+const CUSTOM_URL = {
+  "ascii-video-converter": "https://scn68s6qt2b0.doubao.link/app/app_17j9xhg8z5c"
+};
+
 const SNAPSHOT = [
   {name:"ascii-video-converter", description:"把任意视频实时转换成 ASCII 字符动画，纯前端、本机处理、不上传。", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-11-18T12:50:59Z", deployed:true, html_url:"https://github.com/hellociao1/ascii-video-converter"},
   {name:"-videos-play", description:"一个可以将视频转换成 ascll 视频的转换器", language:"HTML", stargazers_count:1, forks_count:1, pushed_at:"2026-11-19T04:37:59Z", deployed:false, html_url:"https://github.com/hellociao1/-videos-play"},
@@ -35,17 +39,30 @@ async function api(path){
   return res.json();
 }
 
-async function hasIndexHtml(repo){
+async function listHtmlFiles(repo){
   try{
-    const r = await fetch(
-      'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents/index.html?ref=' + encodeURIComponent(repo.default_branch),
-      {headers:{'Accept':'application/vnd.github+json'}}
-    );
-    return r.ok;
-  }catch(e){ return false; }
+    const branch = repo.default_branch || 'main';
+    const r = await api('/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents?ref=' + encodeURIComponent(branch));
+    if(!Array.isArray(r)) return [];
+    return r.filter(f => f.type === 'file' && /\.html?$/i.test(f.name));
+  }catch(e){ return []; }
+}
+
+function pickEntry(htmlFiles, repo){
+  if(!htmlFiles || !htmlFiles.length) return null;
+  const branch = repo.default_branch || 'main';
+  const idx = htmlFiles.find(f => f.name.toLowerCase() === 'index.html');
+  const f = idx || htmlFiles[0];
+  const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
+  return {
+    path: f.path,
+    download_url: f.download_url,
+    baseUrl: 'https://raw.githubusercontent.com/' + USER + '/' + encodeURIComponent(repo.name) + '/' + encodeURIComponent(branch) + '/' + dir
+  };
 }
 
 async function probeDeployed(repo){
+  if(CUSTOM_URL[repo.name]) return true;
   try{
     const r = await fetch(
       'https://api.github.com/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/pages',
@@ -54,25 +71,8 @@ async function probeDeployed(repo){
     if(r.status === 200) return true;
     if(r.status === 404) return false;
   }catch(e){}
-  return await hasIndexHtml(repo);
-}
-
-async function resolveEntry(repo){
-  try{
-    const branch = repo.default_branch || 'main';
-    const r = await api('/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents?ref=' + encodeURIComponent(branch));
-    if(!Array.isArray(r)) return null;
-    const files = r.filter(f => f.type === 'file' && /\.html?$/i.test(f.name));
-    const idx = files.find(f => f.name.toLowerCase() === 'index.html');
-    const f = idx || files[0];
-    if(!f) return null;
-    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
-    return {
-      path: f.path,
-      download_url: f.download_url,
-      baseUrl: 'https://raw.githubusercontent.com/' + USER + '/' + encodeURIComponent(repo.name) + '/' + encodeURIComponent(branch) + '/' + dir
-    };
-  }catch(e){ return null; }
+  const files = await listHtmlFiles(repo);
+  return files.some(f => f.name.toLowerCase() === 'index.html');
 }
 
 function relTime(iso){
@@ -91,7 +91,9 @@ function escapeHtml(str){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-function pageUrl(repo){ return GH_PAGES + '/' + encodeURIComponent(repo.name) + '/'; }
+function pageUrl(repo){
+  return CUSTOM_URL[repo.name] || (GH_PAGES + '/' + encodeURIComponent(repo.name) + '/');
+}
 
 function cardHtml(repo){
   const deployed = repo.deployed;
@@ -133,7 +135,7 @@ function render(list){
   clearState();
   worksCache = list;
   if(!list.length){
-    state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个带 index.html 的公开仓库后，这里会自动出现。</div>';
+    state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个公开仓库并放入 .html 文件后，这里会自动出现。</div>';
     return;
   }
   grid.innerHTML = list.map(cardHtml).join('');
@@ -146,10 +148,10 @@ async function loadWorks(){
     const candidates = repos.filter(r => !r.fork && !r.archived && r.private !== true);
     const works = [];
     for(const repo of candidates){
-      const hasIndex = await hasIndexHtml(repo);
-      if(hasIndex || repo.language === 'HTML'){
+      const htmlFiles = await listHtmlFiles(repo);
+      if(htmlFiles.length || repo.language === 'HTML'){
         const deployed = await probeDeployed(repo);
-        const entry = deployed ? null : await resolveEntry(repo);
+        const entry = deployed ? null : pickEntry(htmlFiles, repo);
         works.push(Object.assign({}, repo, {deployed, entry}));
       }
     }
@@ -173,7 +175,10 @@ async function openRun(name){
   iframe.srcdoc = '';
   try{
     let entry = repo.entry;
-    if(!entry) entry = await resolveEntry(repo);
+    if(!entry){
+      const files = await listHtmlFiles(repo);
+      entry = pickEntry(files, repo);
+    }
     if(!entry) throw new Error('未找到可运行的 HTML 文件');
     const res = await fetch(entry.download_url);
     if(!res.ok) throw new Error('源码加载失败（HTTP ' + res.status + '）');
