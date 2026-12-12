@@ -12,6 +12,7 @@ const SNAPSHOT = [
   {name:"mini-browser-ai", description:"纯手写单文件浏览器AI，支持编程、网页学习、语音对话、自动总结", language:"HTML", stargazers_count:0, forks_count:0, pushed_at:"2026-10-04T11:52:34Z", deployed:false, html_url:"https://github.com/hellociao1/mini-browser-ai"}
 ];
 
+let worksCache = [];
 const grid = document.getElementById('works-grid');
 const state = document.getElementById('works-state');
 const modal = document.getElementById('preview-modal');
@@ -56,6 +57,24 @@ async function probeDeployed(repo){
   return await hasIndexHtml(repo);
 }
 
+async function resolveEntry(repo){
+  try{
+    const branch = repo.default_branch || 'main';
+    const r = await api('/repos/' + USER + '/' + encodeURIComponent(repo.name) + '/contents?ref=' + encodeURIComponent(branch));
+    if(!Array.isArray(r)) return null;
+    const files = r.filter(f => f.type === 'file' && /\.html?$/i.test(f.name));
+    const idx = files.find(f => f.name.toLowerCase() === 'index.html');
+    const f = idx || files[0];
+    if(!f) return null;
+    const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
+    return {
+      path: f.path,
+      download_url: f.download_url,
+      baseUrl: 'https://raw.githubusercontent.com/' + USER + '/' + encodeURIComponent(repo.name) + '/' + encodeURIComponent(branch) + '/' + dir
+    };
+  }catch(e){ return null; }
+}
+
 function relTime(iso){
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
   if(s < 60) return '刚刚';
@@ -85,9 +104,14 @@ function cardHtml(repo){
   const addr = deployed
     ? '<a class="addr-url" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">' + escapeHtml(page) + '</a>'
     : '<span class="addr-url addr-off">' + escapeHtml(page) + '</span>';
-  const btnLive = deployed
-    ? '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>'
-    : '<span class="btn-sm btn-src" style="cursor:default;color:#6b7280">待部署</span>';
+  let primary;
+  if(deployed){
+    primary = '<a class="btn-sm btn-live" href="' + page + '" target="_blank" rel="noopener" data-preview="' + page + '">在线预览</a>';
+  }else if(repo.entry){
+    primary = '<button class="btn-sm btn-run" type="button" data-run="' + escapeHtml(repo.name) + '">在线运行</button>';
+  }else{
+    primary = '<span class="btn-sm btn-src" style="cursor:default;color:#6b7280">无 HTML 文件</span>';
+  }
   return '<article class="card">'
     + '<div class="thumb"><span class="mono">' + escapeHtml(repo.name.charAt(0).toUpperCase()) + '</span></div>'
     + '<div><h3>' + escapeHtml(repo.name) + ' ' + badge + '</h3>'
@@ -99,7 +123,7 @@ function cardHtml(repo){
     + '<span>⑂ <b>' + repo.forks_count + '</b></span>'
     + '<span>更新于 <b>' + relTime(repo.pushed_at) + '</b></span>'
     + '</div>'
-    + '<div class="card-actions">' + btnLive
+    + '<div class="card-actions">' + primary
     + '<button class="btn-sm btn-copy" type="button" data-copy="' + page + '">复制地址</button>'
     + '<a class="btn-sm btn-src" href="' + repo.html_url + '" target="_blank" rel="noopener">查看源码</a>'
     + '</div></article>';
@@ -107,6 +131,7 @@ function cardHtml(repo){
 
 function render(list){
   clearState();
+  worksCache = list;
   if(!list.length){
     state.innerHTML = '<div>暂时没有检测到 HTML 作品。发布一个带 index.html 的公开仓库后，这里会自动出现。</div>';
     return;
@@ -124,7 +149,8 @@ async function loadWorks(){
       const hasIndex = await hasIndexHtml(repo);
       if(hasIndex || repo.language === 'HTML'){
         const deployed = await probeDeployed(repo);
-        works.push(Object.assign({}, repo, {deployed}));
+        const entry = deployed ? null : await resolveEntry(repo);
+        works.push(Object.assign({}, repo, {deployed, entry}));
       }
     }
     works.sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
@@ -136,6 +162,30 @@ async function loadWorks(){
     }else{
       setError(e.message || '网络异常，请稍后重试。');
     }
+  }
+}
+
+async function openRun(name){
+  const repo = worksCache.find(r => r.name === name);
+  if(!repo) return;
+  urlEl.textContent = '正在加载源码…';
+  modal.classList.add('open');
+  iframe.srcdoc = '';
+  try{
+    let entry = repo.entry;
+    if(!entry) entry = await resolveEntry(repo);
+    if(!entry) throw new Error('未找到可运行的 HTML 文件');
+    const res = await fetch(entry.download_url);
+    if(!res.ok) throw new Error('源码加载失败（HTTP ' + res.status + '）');
+    let html = await res.text();
+    if(entry.baseUrl && !/<base\s/i.test(html)){
+      html = '<base href="' + entry.baseUrl + '">' + html;
+    }
+    urlEl.textContent = entry.download_url;
+    iframe.srcdoc = html;
+  }catch(e){
+    urlEl.textContent = '运行失败：' + e.message;
+    iframe.srcdoc = '<body style="font-family:sans-serif;padding:24px;color:#221a2b">' + escapeHtml(e.message) + '</body>';
   }
 }
 
@@ -152,6 +202,12 @@ grid.addEventListener('click', function(ev){
     }
     return;
   }
+  const run = ev.target.closest('[data-run]');
+  if(run){
+    ev.preventDefault();
+    openRun(run.getAttribute('data-run'));
+    return;
+  }
   const a = ev.target.closest('[data-preview]');
   if(!a) return;
   ev.preventDefault();
@@ -164,6 +220,7 @@ grid.addEventListener('click', function(ev){
 function closeModal(){
   modal.classList.remove('open');
   iframe.src = 'about:blank';
+  iframe.srcdoc = '';
 }
 document.getElementById('preview-close').addEventListener('click', closeModal);
 modal.addEventListener('click', function(ev){ if(ev.target === modal) closeModal(); });
